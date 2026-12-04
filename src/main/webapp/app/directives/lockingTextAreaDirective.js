@@ -11,7 +11,8 @@ vireo.directive("lockingtextarea", function ($timeout) {
             "keyDown": "&",
             "name": "@",
             "timer": "@",
-            "wysiwyg": "@"
+            "wysiwyg": "@",
+            "headingLevel": "@"
         },
         controller: function ($scope) {
 

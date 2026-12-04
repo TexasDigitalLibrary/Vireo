@@ -33,7 +33,7 @@
   </div>
 
   <div class="row" ng-if="activeStep.name !== 'review' && activeStep.instructions !== undefined && activeStep.instructions !== null && activeStep.instructions !== ''">
-    <div class="col-xs-12" ng-bind-html="activeStep.instructions"></div>
+    <div class="col-xs-12" ng-bind-html="activeStep.instructions | relativeHeadings:2"></div>
   </div>
 
   <hr />

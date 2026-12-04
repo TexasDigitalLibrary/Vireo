@@ -1,7 +1,7 @@
 <div class="container" ng-controller="UserController">
     <div ng-controller="SettingsController">
         <div class="row">
-            <div ng-bind-html="settings.configurable.lookAndFeel.front_page_instructions_before.value"></div>
+            <div ng-bind-html="settings.configurable.lookAndFeel.front_page_instructions_before.value | relativeHeadings:1"></div>
         </div>
         <div class="form-actions row center" style="text-align: center;">
             <p class="alert alert-danger" ng-if="!submissionsOpen()">The system is currently closed for new submissions; please contact your thesis office for more information.<br/><br/>If you need to make corrections, please <span ng-if="isAnonymous()"><span login-button class="btn btn-primary">Login</span></span><span ng-if="!isAnonymous()">click on <a href="submission/history">Submission History</a>.</span></p>
@@ -13,7 +13,7 @@
             <a href="submission/new" class="btn btn-primary btn-lg start-your-submission" ng-if="submissionsOpen() && !isAnonymous() && (!submissionInProgress() || !submissionNeedsCorrections() || !hasSubmissions()) && !hasSubmissions()">Start your submission</a>
         </div>
         <div class="row">
-            <div ng-bind-html="settings.configurable.lookAndFeel.front_page_instructions_after.value"></div>
+            <div ng-bind-html="settings.configurable.lookAndFeel.front_page_instructions_after.value | relativeHeadings:2"></div>
         </div>
     </div>
 </div>

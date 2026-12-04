@@ -5,7 +5,7 @@
 	  <h2 class="h4">Instructions:</h2>
 
 	  <!-- We wrap the bound data in a div tag because the content is raw html. -->
-	  <div ng-bind-html="configuration.lookAndFeel.post_submission_instructions.value"></div>
+	  <div ng-bind-html="configuration.lookAndFeel.post_submission_instructions.value | relativeHeadings:3"></div>
 
 	  <a href="submission/history">View submission status</a>
 	</div>
