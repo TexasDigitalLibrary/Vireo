@@ -39,7 +39,9 @@ vireo.controller('FieldPredicatesController', function ($controller, $timeout, $
 
         $scope.selectFieldPredicate = function(index) {
             $scope.resetFieldPredicates();
-            var filtereFieldPredicates = $filter('filter')($scope.fieldPredicates, $scope.dragAndDropTextFilterValue[$scope.dragAndDropSelectedFilter]);
+            // Filter exactly the way draganddroplist renders the list, so the index it hands
+            // back points at the predicate the user dragged or pressed Remove on.
+            var filtereFieldPredicates = $filter('filter')($scope.fieldPredicates, $scope.dragAndDropTextFilterValue);
             $scope.modalData = filtereFieldPredicates[index];
         };
 

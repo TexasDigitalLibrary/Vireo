@@ -383,6 +383,18 @@ describe("controller: SubmissionListController", function () {
 
             expect(scope.userColumns.length).toBe(1);
         });
+        it("moveColumn should move a displayed column up or down", function () {
+            scope.userColumns = [{ id: 1 }, { id: 2 }, { id: 3 }];
+            scope.change = false;
+
+            expect(scope.moveColumn(2, -1)).toBe(true);
+            expect(scope.userColumns.map(function (c) { return c.id; })).toEqual([1, 3, 2]);
+            expect(scope.change).toBe(true);
+
+            expect(scope.moveColumn(0, -1)).toBe(false);
+            expect(scope.moveColumn(2, 1)).toBe(false);
+            expect(scope.userColumns.map(function (c) { return c.id; })).toEqual([1, 3, 2]);
+        });
         it("finished should send a log message", function () {
             spyOn(console, "log").and.callThrough();
 

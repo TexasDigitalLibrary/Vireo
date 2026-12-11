@@ -167,8 +167,8 @@ describe("controller: FieldPredicatesController", function () {
                 new mockFieldPredicate(q)
             ];
             scope.fieldPredicates[1].mock(dataFieldPredicate2);
-            scope.dragAndDropSelectedFilter = 0;
-            scope.dragAndDropTextFilterValue = [{}];
+            scope.dragAndDropSelectedFilter = "value";
+            scope.dragAndDropTextFilterValue = {};
 
             spyOn(scope, "resetFieldPredicates");
 
@@ -176,6 +176,22 @@ describe("controller: FieldPredicatesController", function () {
 
             expect(scope.modalData.id).toBe(scope.fieldPredicates[1].id);
             expect(scope.resetFieldPredicates).toHaveBeenCalled();
+        });
+        it("selectFieldPredicate should index into the list as filtered on screen", function () {
+            scope.modalData = null;
+            scope.fieldPredicates = [
+                { id: 1, value: "dc.title" },
+                { id: 2, value: "dc.creator", documentTypePredicate: "dc.title" },
+                { id: 3, value: "dc.title.alternative" }
+            ];
+            scope.dragAndDropSelectedFilter = "value";
+            scope.dragAndDropTextFilterValue = { value: "dc.title" };
+
+            spyOn(scope, "resetFieldPredicates");
+
+            scope.selectFieldPredicate(1);
+
+            expect(scope.modalData.id).toBe(3);
         });
         it("updateFieldPredicate should should save a fieldPredicate", function () {
             scope.modalData = new mockFieldPredicate(q);

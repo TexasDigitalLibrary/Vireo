@@ -1509,6 +1509,37 @@ input[type=color]:focus {
   display: inline-block;
 }
 
+/* The move buttons are the keyboard alternative to dragging a column, so unlike the
+   hint arrows they are always shown. See issue #1674. */
+.displayed-column,
+.disabled-column {
+  display: flex;
+  align-items: center;
+}
+
+.displayed-column > [as-sortable-item-handle],
+.disabled-column > [as-sortable-item-handle] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.displayed-column > .item-controls,
+.disabled-column > .item-controls {
+  flex: 0 0 auto;
+  margin-left: 8px;
+}
+
+.displayed-column .item-controls .glyphicon,
+.disabled-column .item-controls .glyphicon {
+  display: inline-block;
+}
+
+.displayed-column [as-sortable-item-handle]:focus,
+.disabled-column [as-sortable-item-handle]:focus {
+  outline: 2px solid #337ab7;
+  outline-offset: 2px;
+}
+
 .column-background {
   list-style-type: none;
   margin: 0;

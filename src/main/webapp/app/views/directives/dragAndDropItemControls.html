@@ -1,0 +1,39 @@
+<!--
+  Buttons that do what dragging does, rendered beside each row of a draganddroplist
+  so reordering and removing work from the keyboard. Expects the row's ng-repeat
+  scope ($index, $first, $last, item). See issue #1674.
+-->
+<div class="item-controls btn-group" role="group" aria-label="Actions for {{ itemLabel(item) }}">
+
+  <button ng-if="canReorder()"
+          id="{{ controlId('up', $index) }}"
+          type="button"
+          class="btn btn-xs btn-default item-control"
+          ng-disabled="$first || isFiltered()"
+          ng-click="moveUp($index)"
+          title="Move up"
+          aria-label="Move {{ itemLabel(item) }} up">
+    <span class="glyphicon glyphicon-arrow-up" aria-hidden="true"></span>
+  </button>
+
+  <button ng-if="canReorder()"
+          id="{{ controlId('down', $index) }}"
+          type="button"
+          class="btn btn-xs btn-default item-control"
+          ng-disabled="$last || isFiltered()"
+          ng-click="moveDown($index)"
+          title="Move down"
+          aria-label="Move {{ itemLabel(item) }} down">
+    <span class="glyphicon glyphicon-arrow-down" aria-hidden="true"></span>
+  </button>
+
+  <button ng-if="canRemove()"
+          type="button"
+          class="btn btn-xs btn-default item-control item-control-remove"
+          ng-click="removeItem($index)"
+          title="Remove"
+          aria-label="Remove {{ itemLabel(item) }}">
+    <span class="glyphicon glyphicon-trash" aria-hidden="true"></span>
+  </button>
+
+</div>
