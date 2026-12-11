@@ -143,7 +143,9 @@ vireo.directive("draganddroplist", function($filter, $timeout) {
                 move(index, 1, 'down');
             };
 
-            $scope.removeItem = function (index) {
+            // Not "removeItem": the buttons sit inside the as-sortable list, whose scope
+            // already has a removeItem that silently splices the row out of the list.
+            $scope.removeListItem = function (index) {
                 $scope.listeners.removeAt(index);
             };
 		},

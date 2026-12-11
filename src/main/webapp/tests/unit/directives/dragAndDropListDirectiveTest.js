@@ -216,12 +216,28 @@ describe('directive: draganddroplist', function () {
             expect(isolate.isFiltered()).toBe(true);
         });
 
-        it('removeItem should hand the position to the listeners', function () {
+        it('removeListItem should hand the position to the listeners', function () {
             compileList();
 
-            isolate.removeItem(1);
+            isolate.removeListItem(1);
 
             expect(listeners.removeAt).toHaveBeenCalledWith(1);
+        });
+
+        it('should not name a control function after one the as-sortable list scope defines', function () {
+            compileList();
+
+            // The controls render inside the as-sortable list, whose scope sits between them
+            // and this directive, so a shared name would call the sortable's function instead.
+            // Names ng-sortable puts on its scopes (node_modules/ng-sortable/dist/ng-sortable.js).
+            var sortableScopeNames = ['accept', 'callbacks', 'element', 'index', 'insertItem', 'isDisabled', 'isEmpty',
+                'itemData', 'itemScope', 'modelValue', 'options', 'removeItem', 'sortableScope', 'type'];
+
+            var controlFunctions = ['canReorder', 'canRemove', 'moveUp', 'moveDown', 'removeListItem', 'itemLabel', 'isFiltered', 'controlId'];
+            angular.forEach(controlFunctions, function (name) {
+                expect(angular.isFunction(isolate[name])).toBe(true);
+                expect(sortableScopeNames).not.toContain(name);
+            });
         });
 
         it('itemLabel should name the item from its displayed properties', function () {
