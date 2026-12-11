@@ -5,9 +5,8 @@ import org.tdl.vireo.model.Language;
 import org.tdl.vireo.model.repo.LanguageRepo;
 import org.tdl.vireo.model.repo.custom.LanguageRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class LanguageRepoImpl extends AbstractWeaverOrderedRepoImpl<Language, LanguageRepo> implements LanguageRepoCustom {
+public class LanguageRepoImpl extends AbstractVireoOrderedRepoImpl<Language, LanguageRepo> implements LanguageRepoCustom {
 
     @Autowired
     private LanguageRepo languageRepo;

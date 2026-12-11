@@ -6,9 +6,8 @@ import org.tdl.vireo.model.DegreeLevel;
 import org.tdl.vireo.model.repo.DegreeRepo;
 import org.tdl.vireo.model.repo.custom.DegreeRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class DegreeRepoImpl extends AbstractWeaverOrderedRepoImpl<Degree, DegreeRepo> implements DegreeRepoCustom {
+public class DegreeRepoImpl extends AbstractVireoOrderedRepoImpl<Degree, DegreeRepo> implements DegreeRepoCustom {
 
     @Autowired
     private DegreeRepo degreeRepo;

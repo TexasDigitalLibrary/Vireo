@@ -12,9 +12,8 @@ import org.tdl.vireo.model.repo.custom.DepositLocationRepoCustom;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class DepositLocationRepoImpl extends AbstractWeaverOrderedRepoImpl<DepositLocation, DepositLocationRepo> implements DepositLocationRepoCustom {
+public class DepositLocationRepoImpl extends AbstractVireoOrderedRepoImpl<DepositLocation, DepositLocationRepo> implements DepositLocationRepoCustom {
 
     @Autowired
     private DepositLocationRepo depositLocationRepo;

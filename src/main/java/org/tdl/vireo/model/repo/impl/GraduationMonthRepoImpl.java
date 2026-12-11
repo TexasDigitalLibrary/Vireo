@@ -5,9 +5,8 @@ import org.tdl.vireo.model.GraduationMonth;
 import org.tdl.vireo.model.repo.GraduationMonthRepo;
 import org.tdl.vireo.model.repo.custom.GraduationMonthRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class GraduationMonthRepoImpl extends AbstractWeaverOrderedRepoImpl<GraduationMonth, GraduationMonthRepo> implements GraduationMonthRepoCustom {
+public class GraduationMonthRepoImpl extends AbstractVireoOrderedRepoImpl<GraduationMonth, GraduationMonthRepo> implements GraduationMonthRepoCustom {
 
     @Autowired
     private GraduationMonthRepo graduationMonthRepo;

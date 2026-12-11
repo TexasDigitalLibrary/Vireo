@@ -5,9 +5,8 @@ import org.tdl.vireo.model.EmailTemplate;
 import org.tdl.vireo.model.repo.EmailTemplateRepo;
 import org.tdl.vireo.model.repo.custom.EmailTemplateRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class EmailTemplateRepoImpl extends AbstractWeaverOrderedRepoImpl<EmailTemplate, EmailTemplateRepo> implements EmailTemplateRepoCustom {
+public class EmailTemplateRepoImpl extends AbstractVireoOrderedRepoImpl<EmailTemplate, EmailTemplateRepo> implements EmailTemplateRepoCustom {
 
     @Autowired
     private EmailTemplateRepo emailTemplateRepo;

@@ -5,9 +5,8 @@ import org.tdl.vireo.model.CustomActionDefinition;
 import org.tdl.vireo.model.repo.CustomActionDefinitionRepo;
 import org.tdl.vireo.model.repo.custom.CustomActionDefinitionRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class CustomActionDefinitionRepoImpl extends AbstractWeaverOrderedRepoImpl<CustomActionDefinition, CustomActionDefinitionRepo> implements CustomActionDefinitionRepoCustom {
+public class CustomActionDefinitionRepoImpl extends AbstractVireoOrderedRepoImpl<CustomActionDefinition, CustomActionDefinitionRepo> implements CustomActionDefinitionRepoCustom {
 
     @Autowired
     private CustomActionDefinitionRepo customActionDefinitionRepo;

@@ -93,6 +93,8 @@ public class EmbargoRepoImpl extends AbstractWeaverOrderedRepoImpl<Embargo, Emba
         }
         update.where(predicates.toArray(new Predicate[] {}));
         entityManager.createQuery(update).executeUpdate();
+        // The bulk update bypasses the loaded entities; see AbstractVireoOrderedRepoImpl.
+        AbstractVireoOrderedRepoImpl.refreshPersistenceContext(entityManager);
         simpMessagingTemplate.convertAndSend(getChannel(), new ApiResponse(SUCCESS, REMOVE, embargoRepo.findAllByOrderByPositionAsc()));
     }
 

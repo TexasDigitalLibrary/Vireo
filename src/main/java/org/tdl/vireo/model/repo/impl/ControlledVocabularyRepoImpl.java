@@ -9,10 +9,9 @@ import org.tdl.vireo.model.ControlledVocabulary;
 import org.tdl.vireo.model.repo.ControlledVocabularyRepo;
 import org.tdl.vireo.model.repo.custom.ControlledVocabularyRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 import edu.tamu.weaver.response.ApiResponse;
 
-public class ControlledVocabularyRepoImpl extends AbstractWeaverOrderedRepoImpl<ControlledVocabulary, ControlledVocabularyRepo> implements ControlledVocabularyRepoCustom {
+public class ControlledVocabularyRepoImpl extends AbstractVireoOrderedRepoImpl<ControlledVocabulary, ControlledVocabularyRepo> implements ControlledVocabularyRepoCustom {
 
     @Autowired
     private ControlledVocabularyRepo controlledVocabularyRepo;
