@@ -7,9 +7,8 @@ import org.tdl.vireo.model.repo.DocumentTypeRepo;
 import org.tdl.vireo.model.repo.FieldPredicateRepo;
 import org.tdl.vireo.model.repo.custom.DocumentTypeRepoCustom;
 
-import edu.tamu.weaver.data.model.repo.impl.AbstractWeaverOrderedRepoImpl;
 
-public class DocumentTypeRepoImpl extends AbstractWeaverOrderedRepoImpl<DocumentType, DocumentTypeRepo> implements DocumentTypeRepoCustom {
+public class DocumentTypeRepoImpl extends AbstractVireoOrderedRepoImpl<DocumentType, DocumentTypeRepo> implements DocumentTypeRepoCustom {
 
     @Autowired
     private DocumentTypeRepo documentTypeRepo;

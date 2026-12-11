@@ -12,7 +12,9 @@
 	<span ng-if="item.duration == null">Indefinite</span>
 	<span ng-if="item.duration != null">{{item.duration}}</span>
 </td>
-<td class="draggable-table-cell" data-as-sortable-item-handle>
-	<button ng-show="isMouseHover" class="btn btn-default" ng-click="edit({index:item.id})">Edit</button>
-	<button ng-show="!isMouseHover" disabled class="btn btn-default">Edit</button>
+<!-- The buttons sit outside the sortable handle so they take clicks and focus instead of
+     starting a drag, and the Edit button no longer waits for a mouse hover. See issue #1674. -->
+<td class="draggable-table-cell">
+	<button type="button" class="btn btn-default" ng-click="edit({index:item.id})" aria-label="Edit {{ item.name }}">Edit</button>
 </td>
+<td class="draggable-table-cell td-center-middle" ng-if="canReorder() || canRemove()" ng-include="itemControlsView"></td>

@@ -11,6 +11,7 @@
     <thead>
       <tr>
         <td data-ng-repeat="header in properties">{{header}}</td>
+        <td ng-if="canReorder() || canRemove()">Order</td>
       </tr>
     </thead>
     <tbody data-as-sortable="listeners" data-ng-model="scopeValue">
@@ -18,3 +19,5 @@
     </tbody>
   </table>
 </div>
+
+<div class="sr-only" role="status" aria-live="polite">{{ announcement }}</div>

@@ -1,4 +1,4 @@
-vireo.controller("SubmissionListController", function (NgTableParams, $controller, $filter, $location, $q, $scope, ControlledVocabularyRepo, CustomActionDefinitionRepo, DepositLocationRepo, DocumentTypeRepo, EmailRecipient, EmailRecipientType, EmailTemplateRepo, EmbargoRepo, FieldPredicateRepo, FieldValueRepo, ManagerFilterColumnRepo, ManagerSubmissionListColumnRepo, NamedSearchFilterGroup, OrganizationRepo, OrganizationCategoryRepo, PackagerRepo, SavedFilter, SavedFilterRepo, SidebarService, SubmissionListColumnRepo, SubmissionRepo, SubmissionStatusRepo, UserRepo, UserSettings, $window, WsApi) {
+vireo.controller("SubmissionListController", function (NgTableParams, $controller, $filter, $location, $q, $scope, $timeout, ControlledVocabularyRepo, CustomActionDefinitionRepo, DepositLocationRepo, DocumentTypeRepo, EmailRecipient, EmailRecipientType, EmailTemplateRepo, EmbargoRepo, FieldPredicateRepo, FieldValueRepo, ManagerFilterColumnRepo, ManagerSubmissionListColumnRepo, NamedSearchFilterGroup, OrganizationRepo, OrganizationCategoryRepo, PackagerRepo, SavedFilter, SavedFilterRepo, SidebarService, SubmissionListColumnRepo, SubmissionRepo, SubmissionStatusRepo, UserRepo, UserSettings, $window, WsApi) {
 
     angular.extend(this, $controller('AbstractController', {
         $scope: $scope
@@ -1026,6 +1026,43 @@ vireo.controller("SubmissionListController", function (NgTableParams, $controlle
             column.status = !column.status ? 'previouslyDisabled' : undefined;
         };
 
+        // Keyboard operable alternative to dragging a column or filter to a new
+        // position. See issue #1674.
+        var moveInList = function(list, index, offset, idPrefix) {
+            var destination = index + offset;
+
+            if (destination < 0 || destination >= list.length) {
+                return false;
+            }
+
+            list.splice(destination, 0, list.splice(index, 1)[0]);
+            updateChange(true);
+
+            // The moved row re-renders, and at the top or bottom of the list the
+            // pressed button becomes disabled, so put the focus back on the row.
+            $timeout(function() {
+                var direction = offset < 0 ? 'up' : 'down';
+                var other = offset < 0 ? 'down' : 'up';
+                var target = document.getElementById(idPrefix + '-move-' + direction + '-' + destination);
+                if (!target || target.disabled) {
+                    target = document.getElementById(idPrefix + '-move-' + other + '-' + destination);
+                }
+                if (target && !target.disabled) {
+                    target.focus();
+                }
+            });
+
+            return true;
+        };
+
+        $scope.moveColumn = function(index, offset) {
+            return moveInList($scope.userColumns, index, offset, 'column');
+        };
+
+        var moveFilterColumn = function(index, offset) {
+            return moveInList(filterColumns.userFilterColumns, index, offset, 'filter');
+        };
+
         $scope.displayedColumnOptions = createDisplayedColumnOptions();
 
         $scope.disabledColumnOptions = createDisabledColumnOptions();
@@ -1073,6 +1110,7 @@ vireo.controller("SubmissionListController", function (NgTableParams, $controlle
                 "filterColumns": filterColumns,
                 "disableFilter": disableFilter,
                 "enableFilter": enableFilter,
+                "moveFilterColumn": moveFilterColumn,
                 "displayedFilterColumnOptions": displayedFilterColumnOptions,
                 "disabledFilterColumnOptions": disabledFilterColumnOptions,
                 "saveUserFilters": $scope.saveUserFilters,
