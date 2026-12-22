@@ -29,32 +29,26 @@ angular.module("mock.submissionRepo", []).service("SubmissionRepo", function($q)
         return payloadPromise($q.defer(), payload);
     };
 
-    // WsApi.fetch resolves REST calls as { body: <JSON string> }; these mocks use that shape.
+    // batchPublish uses RestApi, which resolves with the server's ApiResponse itself.
     repo.batchPublish = function (depositLocation) {
-        return $q.resolve({
-            body: angular.toJson({ meta: { status: "SUCCESS" }, payload: {} })
-        });
+        return $q.resolve({ meta: { status: "SUCCESS" }, payload: {} });
     };
 
     // The server's ERROR response when some deposits fail.
     repo.batchPublishError = function (message) {
         return $q.resolve({
-            body: angular.toJson({
-                meta: {
-                    status: "ERROR",
-                    type: "ERROR",
-                    message: message || "Batch publish failed"
-                },
-                payload: {}
-            })
+            meta: {
+                status: "ERROR",
+                type: "ERROR",
+                message: message || "Batch publish failed"
+            },
+            payload: {}
         });
     };
 
     // RestApi.handleError's result for an HTTP error (for example a gateway timeout): no message.
     repo.batchPublishTransportError = function () {
-        return $q.resolve({
-            body: angular.toJson({ meta: { status: "ERROR" }, payload: {} })
-        });
+        return $q.resolve({ meta: { status: "ERROR" }, payload: {} });
     };
 
     repo.batchUpdateStatus = function (submissionStatus) {

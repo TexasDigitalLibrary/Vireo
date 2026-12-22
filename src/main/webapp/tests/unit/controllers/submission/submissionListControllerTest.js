@@ -754,10 +754,13 @@ describe("controller: SubmissionListController", function () {
                 expect(scope.tableParams).not.toBe(tableParams);
             };
 
-            it("should add no alert of its own on an ERROR response with a message, because RestApi already shows it", function () {
+            it("should add the server's ERROR message on RestApi's own channel, so it also shows after a token refresh", function () {
                 runBatchPublish(SubmissionRepo.batchPublishError("Batch publish finished: 1 deposited, 2 failed."));
 
-                expect(AlertService.add).not.toHaveBeenCalled();
+                expect(AlertService.add).toHaveBeenCalledTimes(1);
+                var added = AlertService.add.calls.mostRecent().args;
+                expect(added[0]).toEqual({ status: "ERROR", type: "ERROR", message: "Batch publish finished: 1 deposited, 2 failed." });
+                expect(added[1]).toBe("submission/batch-publish/1");
             });
             it("should add no alert on a SUCCESS response", function () {
                 runBatchPublish(SubmissionRepo.batchPublish({ id: 1 }));
@@ -769,18 +772,18 @@ describe("controller: SubmissionListController", function () {
 
                 expectOutcomeUnknownAlert();
             });
-            it("should add the outcome unknown alert when the response body cannot be read", function () {
-                runBatchPublish(q.resolve({ body: "not json" }));
+            it("should add the outcome unknown alert when there is no response", function () {
+                runBatchPublish(q.resolve(undefined));
 
                 expectOutcomeUnknownAlert();
             });
-            it("should add the outcome unknown alert when the response has no body", function () {
+            it("should add the outcome unknown alert when the response has no meta", function () {
                 runBatchPublish(q.resolve({}));
 
                 expectOutcomeUnknownAlert();
             });
-            it("should add the outcome unknown alert on rejection", function () {
-                runBatchPublish(q.reject({}));
+            it("should add the outcome unknown alert and stop processing when the request rejects, as after a failed retry following a token refresh", function () {
+                runBatchPublish(q.reject({ status: 504, statusText: "Gateway Timeout" }));
 
                 expectOutcomeUnknownAlert();
             });

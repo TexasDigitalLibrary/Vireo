@@ -1,4 +1,4 @@
-vireo.repo("SubmissionRepo", function SubmissionRepo($q, FileService, Submission, WsApi) {
+vireo.repo("SubmissionRepo", function SubmissionRepo($q, FileService, RestApi, Submission, WsApi) {
 
     var submissionRepo = this;
 
@@ -67,8 +67,9 @@ vireo.repo("SubmissionRepo", function SubmissionRepo($q, FileService, Submission
         angular.extend(submissionRepo.mapping.batchPublish, {
             method: "batch-publish/" + depositLocation.id
         });
-        var promise = WsApi.fetch(submissionRepo.mapping.batchPublish);
-        return promise;
+        // RestApi directly, not WsApi.fetch: WsApi.fetch never rejects, so a request that fails after
+        // a token refresh would leave the caller waiting forever.
+        return RestApi.get(submissionRepo.mapping.batchPublish);
     };
 
     submissionRepo.batchAssignTo = function (assignee) {

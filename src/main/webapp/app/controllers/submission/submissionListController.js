@@ -489,26 +489,21 @@ vireo.controller("SubmissionListController", function (AlertService, NgTablePara
         };
 
         var batchPublish = function (newStatus) {
+            var depositLocation = $scope.advancedfeaturesBox.depositLocation;
             AlertService.removeAll(batchPublishChannel);
             $scope.advancedfeaturesBox.processing = true;
-            SubmissionRepo.batchPublish($scope.advancedfeaturesBox.depositLocation).then(function (response) {
-                // WsApi.fetch resolves REST calls as { body: <JSON string> }, including HTTP errors.
-                var apiResponse;
-                try {
-                    apiResponse = angular.fromJson(response.body);
-                } catch (e) {
-                    apiResponse = undefined;
-                }
+            SubmissionRepo.batchPublish(depositLocation).then(function (apiResponse) {
                 var meta = apiResponse && apiResponse.meta;
-                if (!meta) {
+                if (!meta || (meta.status === "ERROR" && !meta.message)) {
+                    // No result, or an HTTP error (for example a timeout): the batch may have run on the server.
                     addBatchPublishOutcomeUnknown();
-                } else if (meta.status === "ERROR" && !meta.message) {
-                    // An HTTP error (for example a timeout): the batch may have run on the server.
-                    addBatchPublishOutcomeUnknown();
+                } else if (meta.status === "ERROR") {
+                    // RestApi already shows the server's result, except after a token refresh. Adding it on
+                    // RestApi's own channel covers that case; AlertService drops the duplicate otherwise.
+                    AlertService.add(meta, batchPublishChannel + "/" + depositLocation.id);
                 }
-                // An ERROR with a message is the server's own result, already shown by RestApi.
             }, function () {
-                // The current WsApi never rejects; kept so a future change cannot hide the outcome.
+                // A request that fails after a token refresh rejects; the batch may have run on the server.
                 addBatchPublishOutcomeUnknown();
             }).finally(function () {
                 resetBatchProcess();
