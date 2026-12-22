@@ -36,6 +36,8 @@ public class BatchDepositService {
 
     public static final String PUBLISHED_STATUS_NAME = "Published";
 
+    static final String SUBMISSION_NOT_FOUND = "Submission no longer exists";
+
     private static final Logger LOG = LoggerFactory.getLogger(BatchDepositService.class);
 
     @Autowired
@@ -83,25 +85,26 @@ public class BatchDepositService {
             return BatchDepositResult.preconditionFailed("Could not find a depositor named " + depositLocation.getDepositorName());
         }
 
-        // Materialize the matched submissions once so the attempted set cannot change mid-run.
-        List<Submission> submissions = new ArrayList<Submission>(
-            submissionRepo.batchDynamicSubmissionQuery(user.getActiveFilter(), user.getSubmissionViewColumns()));
+        // Fix the matched set once, as ids. Each submission is read when its turn comes: a save that
+        // rolls back clears the request's persistence context, which would leave entities loaded up
+        // front detached, and every later submission would then fail on a lazy load.
+        List<Long> submissionIds = submissionRepo.batchDynamicSubmissionIds(user.getActiveFilter(), user.getSubmissionViewColumns());
 
-        List<DepositOutcome> outcomes = new ArrayList<DepositOutcome>(submissions.size());
+        List<DepositOutcome> outcomes = new ArrayList<DepositOutcome>(submissionIds.size());
         Error stopError = null;
         BatchStop stop = null;
-        for (int i = 0; i < submissions.size(); i++) {
-            Attempt attempt = attempt(user, depositLocation, depositor, publishedStatus, submissions.get(i));
+        for (int i = 0; i < submissionIds.size(); i++) {
+            Attempt attempt = attempt(user, depositLocation, depositor, publishedStatus, submissionIds.get(i));
             outcomes.add(attempt.outcome);
             if (attempt.error != null) {
                 // The JVM may be in a bad state (for example out of memory), so do not attempt
                 // anything else. Report the rest as not attempted; they are safe to retry.
                 stopError = attempt.error;
                 long stoppedOn = attempt.outcome.getSubmissionId();
-                List<Submission> rest = submissions.subList(i + 1, submissions.size());
+                List<Long> rest = submissionIds.subList(i + 1, submissionIds.size());
                 String reason = BatchDepositSummaryBuilder.notAttemptedReason(stoppedOn);
-                for (Submission notAttempted : rest) {
-                    outcomes.add(DepositOutcome.failed(notAttempted.getId(), titleAfterStop(notAttempted), reason, null));
+                for (Long notAttempted : rest) {
+                    outcomes.add(DepositOutcome.failed(notAttempted, null, reason, null));
                 }
                 stop = new BatchStop(stoppedOn, rest.size());
                 LOG.error("Batch publish stopped after an internal error on submission {} (outcome: {}). {} submissions were not attempted.",
@@ -141,11 +144,18 @@ public class BatchDepositService {
 
     }
 
-    private Attempt attempt(User user, DepositLocation depositLocation, Depositor depositor, SubmissionStatus publishedStatus, Submission submission) {
-        long submissionId = submission.getId();
+    private Attempt attempt(User user, DepositLocation depositLocation, Depositor depositor, SubmissionStatus publishedStatus, long submissionId) {
+        Submission submission;
         String title;
         try {
+            submission = submissionRepo.findById(submissionId).orElse(null);
+            if (submission == null) {
+                return new Attempt(DepositOutcome.failed(submissionId, null, SUBMISSION_NOT_FOUND, null), null);
+            }
             title = titleOf(submission);
+        } catch (Exception e) {
+            LOG.error("Batch publish could not read submission {}.", submissionId, e);
+            return new Attempt(DepositOutcome.failed(submissionId, null, FailureReason.of(e), e), null);
         } catch (Error e) {
             // Nothing was packaged or deposited yet.
             return new Attempt(DepositOutcome.failed(submissionId, null, FailureReason.of(e), e), e);
@@ -159,7 +169,7 @@ public class BatchDepositService {
             // From here on the item exists in the repository and cannot be taken back.
             depositedRemotely = true;
             submission.setDepositURL(depositURL);
-            submission = submissionRepo.updateStatus(submission, publishedStatus, user);
+            submissionRepo.updateStatus(submission, publishedStatus, user);
         } catch (Throwable t) {
             // An Error is classified like an exception, then stops the batch; publish() logs it.
             Error error = t instanceof Error ? (Error) t : null;
@@ -191,17 +201,6 @@ public class BatchDepositService {
         return new Attempt(deposited, null);
     }
 
-    /**
-     * Reads a title for a submission the run did not reach. The run is already stopping
-     * because of an Error, so nothing thrown here may replace that Error.
-     */
-    private String titleAfterStop(Submission submission) {
-        try {
-            return titleOf(submission);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
 
     /**
      * Reads the title for reporting only. A title that cannot be read (for example a

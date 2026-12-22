@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -15,10 +17,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
+import org.hibernate.LazyInitializationException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -92,7 +98,8 @@ public class BatchDepositServiceSubmissionProblemTest {
         for (long id = 1; id <= 3; id++) {
             submissions.add(submission(id, "Title " + id));
         }
-        lenient().when(submissionRepo.batchDynamicSubmissionQuery(any(), any())).thenReturn(submissions);
+        lenient().when(submissionRepo.batchDynamicSubmissionIds(any(), any())).thenReturn(Arrays.asList(1L, 2L, 3L));
+        lenient().when(submissionRepo.findById(anyLong())).thenAnswer(inv -> Optional.of(submissions.get((int) (inv.<Long>getArgument(0) - 1))));
         lenient().when(packagerUtility.packageExport(any(Packager.class), any(Submission.class))).thenReturn(mock(ExportPackage.class));
         lenient().when(depositor.deposit(any(DepositLocation.class), any(ExportPackage.class))).thenReturn("http://repo.example.org/handle/x");
         lenient().when(submissionRepo.updateStatus(any(Submission.class), any(SubmissionStatus.class), any(User.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -114,6 +121,53 @@ public class BatchDepositServiceSubmissionProblemTest {
         lenient().when(value.getValue()).thenReturn(title);
         lenient().when(submission.getFieldValuesByPredicateValue("dc.title")).thenReturn(Collections.singletonList(value));
         return submission;
+    }
+
+    @Test
+    public void aRolledBackSaveDoesNotFailTheSubmissionsAfterIt() {
+        // A save that rolls back clears the request's persistence context, so an instance read
+        // before it is detached and fails on its next lazy load. Each read records its generation.
+        int[] generation = { 0 };
+        Map<Submission, Integer> readIn = new IdentityHashMap<>();
+        lenient().doAnswer(inv -> {
+            long id = inv.<Long>getArgument(0);
+            Submission fresh = submission(id, "Title " + id);
+            readIn.put(fresh, generation[0]);
+            return Optional.of(fresh);
+        }).when(submissionRepo).findById(anyLong());
+        lenient().when(packagerUtility.packageExport(any(Packager.class), any(Submission.class))).thenAnswer(inv -> {
+            if (readIn.get(inv.<Submission>getArgument(1)) < generation[0]) {
+                throw new LazyInitializationException("could not initialize proxy - no Session");
+            }
+            return mock(ExportPackage.class);
+        });
+        lenient().when(submissionRepo.updateStatus(any(Submission.class), any(SubmissionStatus.class), any(User.class))).thenAnswer(inv -> {
+            if (inv.<Submission>getArgument(0).getId() == 1L) {
+                generation[0]++;
+                throw new IllegalStateException("could not execute statement");
+            }
+            return inv.getArgument(0);
+        });
+
+        List<DepositOutcome> outcomes = service.publish(user, DEPOSIT_LOCATION_ID).getOutcomes();
+
+        assertTrue(outcomes.get(0).isNotRecorded());
+        assertTrue(outcomes.get(1).isDeposited(), "submission 2: " + outcomes.get(1).getFailureReason());
+        assertTrue(outcomes.get(2).isDeposited(), "submission 3: " + outcomes.get(2).getFailureReason());
+    }
+
+    @Test
+    public void submissionDeletedMidRunIsReportedAsFailed() {
+        lenient().when(submissionRepo.findById(2L)).thenReturn(Optional.empty());
+
+        List<DepositOutcome> outcomes = service.publish(user, DEPOSIT_LOCATION_ID).getOutcomes();
+
+        assertEquals(3, outcomes.size());
+        assertTrue(outcomes.get(1).isFailed());
+        assertEquals(2L, outcomes.get(1).getSubmissionId());
+        assertEquals(BatchDepositService.SUBMISSION_NOT_FOUND, outcomes.get(1).getFailureReason());
+        assertTrue(outcomes.get(0).isDeposited());
+        assertTrue(outcomes.get(2).isDeposited());
     }
 
     @Test
@@ -146,7 +200,7 @@ public class BatchDepositServiceSubmissionProblemTest {
         assertTrue(outcomes.get(1).isFailed());
         assertEquals("Java heap space", outcomes.get(1).getFailureReason());
         assertSame(error, outcomes.get(1).getCause());
-        assertNotAttempted(outcomes.get(2), 3L, "Title 3", 2L);
+        assertNotAttempted(outcomes.get(2), 3L, 2L);
         verify(packagerUtility, never()).packageExport(any(Packager.class), eq(submissions.get(2)));
     }
 
@@ -161,7 +215,7 @@ public class BatchDepositServiceSubmissionProblemTest {
 
         assertTrue(outcomes.get(1).isFailed());
         assertEquals("StackOverflowError", outcomes.get(1).getFailureReason());
-        assertNotAttempted(outcomes.get(2), 3L, "Title 3", 2L);
+        assertNotAttempted(outcomes.get(2), 3L, 2L);
     }
 
     @Test
@@ -174,7 +228,7 @@ public class BatchDepositServiceSubmissionProblemTest {
         assertTrue(outcomes.get(1).isNotRecorded());
         assertEquals("http://repo.example.org/handle/x", outcomes.get(1).getDepositURL());
         verify(submissionEmailService, never()).sendWorkflowEmails(user, 2L);
-        assertNotAttempted(outcomes.get(2), 3L, "Title 3", 2L);
+        assertNotAttempted(outcomes.get(2), 3L, 2L);
     }
 
     @Test
@@ -186,7 +240,7 @@ public class BatchDepositServiceSubmissionProblemTest {
 
         assertTrue(outcomes.get(1).isDeposited());
         assertNull(outcomes.get(1).getCause());
-        assertNotAttempted(outcomes.get(2), 3L, "Title 3", 2L);
+        assertNotAttempted(outcomes.get(2), 3L, 2L);
     }
 
     @Test
@@ -261,10 +315,10 @@ public class BatchDepositServiceSubmissionProblemTest {
         return outcomes.getValue();
     }
 
-    private static void assertNotAttempted(DepositOutcome outcome, long id, String title, long stoppedOn) {
+    private static void assertNotAttempted(DepositOutcome outcome, long id, long stoppedOn) {
         assertTrue(outcome.isFailed(), "not attempted is reported as failed");
         assertEquals(id, outcome.getSubmissionId());
-        assertEquals(title, outcome.getTitle());
+        assertNull(outcome.getTitle(), "not attempted, so not read");
         assertEquals(BatchDepositSummaryBuilder.notAttemptedReason(stoppedOn), outcome.getFailureReason());
         assertNull(outcome.getCause());
     }

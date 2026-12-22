@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -185,7 +186,8 @@ public class BatchDepositServiceTest {
             packages.put(submission, exportPackage);
             indexByPackage.put(exportPackage, i);
         }
-        lenient().when(submissionRepo.batchDynamicSubmissionQuery(any(), any())).thenReturn(submissions);
+        lenient().when(submissionRepo.batchDynamicSubmissionIds(any(), any())).thenReturn(submissions.stream().map(Submission::getId).collect(Collectors.toList()));
+        lenient().when(submissionRepo.findById(anyLong())).thenAnswer(inv -> submissions.stream().filter(s -> s.getId().equals(inv.getArgument(0))).findFirst());
         lenient().when(depositor.deposit(any(), any())).thenAnswer(inv -> {
             int index = indexByPackage.get(inv.<ExportPackage>getArgument(1));
             if (failing[index]) {
@@ -403,7 +405,7 @@ public class BatchDepositServiceTest {
             assertTrue(message.contains("depositor"), message);
         }
         verifyNoInteractions(depositor, packagerUtility, submissionEmailService, emailSender);
-        verify(submissionRepo, never()).batchDynamicSubmissionQuery(any(), any());
+        verify(submissionRepo, never()).batchDynamicSubmissionIds(any(), any());
         verify(submissionRepo, never()).updateStatus(any(Submission.class), any(), any());
     }
 

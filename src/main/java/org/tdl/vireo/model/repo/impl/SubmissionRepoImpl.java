@@ -17,6 +17,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -341,14 +342,20 @@ public class SubmissionRepoImpl extends AbstractWeaverRepoImpl<Submission, Submi
     }
 
     @Override
-    public List<Submission> batchDynamicSubmissionQuery(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColumns) {
+    public List<Long> batchDynamicSubmissionIds(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColumns) {
         QueryStrings queryBuilder = craftDynamicSubmissionQuery(activeFilter, submissionListColumns, null);
-        List<Long> ids = new ArrayList<Long>();
+        // DISTINCT covers the sort columns too, so a submission with several values in a sorted
+        // column can come back on more than one row. Keep each id once, at its first position.
+        Set<Long> ids = new LinkedHashSet<Long>();
         jdbcTemplate.queryForList(queryBuilder.getQuery()).forEach(row -> {
             ids.add((Long) row.get("ID"));
         });
+        return new ArrayList<Long>(ids);
+    }
 
-        return submissionRepo.findAllById(ids);
+    @Override
+    public List<Submission> batchDynamicSubmissionQuery(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColumns) {
+        return submissionRepo.findAllById(batchDynamicSubmissionIds(activeFilter, submissionListColumns));
     }
 
     @Override

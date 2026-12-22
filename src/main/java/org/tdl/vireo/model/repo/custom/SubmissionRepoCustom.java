@@ -27,5 +27,9 @@ public interface SubmissionRepoCustom {
     public Page<Submission> pageableDynamicSubmissionQuery(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColums, Pageable pageable) throws ExecutionException;
 
     public List<Submission> batchDynamicSubmissionQuery(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColums);
+    /**
+     * @return the ids of the submissions matched by the filter, in the filter's sort order, each once
+     */
+    public List<Long> batchDynamicSubmissionIds(NamedSearchFilterGroup activeFilter, List<SubmissionListColumn> submissionListColums);
 
 }
