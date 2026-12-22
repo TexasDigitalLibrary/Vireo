@@ -1,14 +1,15 @@
 describe("service: submissionRepo", function () {
-    var q, repo, rootScope, mockedRepo, mockedUser, scope, FileService, WsApi;
+    var q, repo, rootScope, mockedRepo, mockedUser, scope, FileService, RestApi, WsApi;
 
     var initializeVariables = function(settings) {
-        inject(function ($q, $rootScope, _FileService_, _WsApi_) {
+        inject(function ($q, $rootScope, _FileService_, _RestApi_, _WsApi_) {
             q = $q;
             rootScope = $rootScope;
 
             mockedUser = mockParameterModel(q, mockUser);
 
             FileService = _FileService_;
+            RestApi = _RestApi_;
             WsApi = _WsApi_;
         });
     };
@@ -98,13 +99,22 @@ describe("service: submissionRepo", function () {
 
             // TODO
         });
-        it("batchPublish should publish", function () {
+        it("batchPublish should publish through RestApi, so a failure after a token refresh rejects", function () {
             var depositLocation = new mockDepositLocation(q);
+            var apiResponse = { meta: { status: "SUCCESS" } };
+            var resolved;
+            spyOn(RestApi, "get").and.returnValue(q.resolve(apiResponse));
+            spyOn(WsApi, "fetch");
 
-            repo.batchPublish(depositLocation);
+            repo.batchPublish(depositLocation).then(function (response) {
+                resolved = response;
+            });
             scope.$digest();
 
-            // TODO
+            expect(RestApi.get).toHaveBeenCalledTimes(1);
+            expect(RestApi.get.calls.mostRecent().args[0].method).toBe("batch-publish/" + depositLocation.id);
+            expect(WsApi.fetch).not.toHaveBeenCalled();
+            expect(resolved).toBe(apiResponse);
         });
         it("batchAssignTo should assign", function () {
             var assignee = new mockUser(q);

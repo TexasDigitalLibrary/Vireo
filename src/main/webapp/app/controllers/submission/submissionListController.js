@@ -1,4 +1,4 @@
-vireo.controller("SubmissionListController", function (NgTableParams, $controller, $filter, $location, $q, $scope, ControlledVocabularyRepo, CustomActionDefinitionRepo, DepositLocationRepo, DocumentTypeRepo, EmailRecipient, EmailRecipientType, EmailTemplateRepo, EmbargoRepo, FieldPredicateRepo, FieldValueRepo, ManagerFilterColumnRepo, ManagerSubmissionListColumnRepo, NamedSearchFilterGroup, OrganizationRepo, OrganizationCategoryRepo, PackagerRepo, SavedFilter, SavedFilterRepo, SidebarService, SubmissionListColumnRepo, SubmissionRepo, SubmissionStatusRepo, UserRepo, UserSettings, $window, WsApi) {
+vireo.controller("SubmissionListController", function (AlertService, NgTableParams, $controller, $filter, $location, $q, $scope, ControlledVocabularyRepo, CustomActionDefinitionRepo, DepositLocationRepo, DocumentTypeRepo, EmailRecipient, EmailRecipientType, EmailTemplateRepo, EmbargoRepo, FieldPredicateRepo, FieldValueRepo, ManagerFilterColumnRepo, ManagerSubmissionListColumnRepo, NamedSearchFilterGroup, OrganizationRepo, OrganizationCategoryRepo, PackagerRepo, SavedFilter, SavedFilterRepo, SidebarService, SubmissionListColumnRepo, SubmissionRepo, SubmissionStatusRepo, UserRepo, UserSettings, $window, WsApi) {
 
     angular.extend(this, $controller('AbstractController', {
         $scope: $scope
@@ -475,9 +475,37 @@ vireo.controller("SubmissionListController", function (NgTableParams, $controlle
             });
         };
 
+        // RestApi adds an alert for every response, and AlertService.addAlertServiceError adds one for
+        // every HTTP error, on 'submission/batch-publish/<id>'. The exclusive alerts element on the
+        // list page claims this controller channel, so those alerts appear there, once.
+        var batchPublishChannel = 'submission/batch-publish';
+
+        var addBatchPublishOutcomeUnknown = function () {
+            AlertService.add({
+                status: "ERROR",
+                type: "ERROR",
+                message: "The result of the batch publish is unknown. Check the summary email and the submission list before retrying."
+            }, batchPublishChannel);
+        };
+
         var batchPublish = function (newStatus) {
+            var depositLocation = $scope.advancedfeaturesBox.depositLocation;
+            AlertService.removeAll(batchPublishChannel);
             $scope.advancedfeaturesBox.processing = true;
-            SubmissionRepo.batchPublish($scope.advancedfeaturesBox.depositLocation).then(function () {
+            SubmissionRepo.batchPublish(depositLocation).then(function (apiResponse) {
+                var meta = apiResponse && apiResponse.meta;
+                if (!meta || (meta.status === "ERROR" && !meta.message)) {
+                    // No result, or an HTTP error (for example a timeout): the batch may have run on the server.
+                    addBatchPublishOutcomeUnknown();
+                } else if (meta.status === "ERROR") {
+                    // RestApi already shows the server's result, except after a token refresh. Adding it on
+                    // RestApi's own channel covers that case; AlertService drops the duplicate otherwise.
+                    AlertService.add(meta, batchPublishChannel + "/" + depositLocation.id);
+                }
+            }, function () {
+                // A request that fails after a token refresh rejects; the batch may have run on the server.
+                addBatchPublishOutcomeUnknown();
+            }).finally(function () {
                 resetBatchProcess();
                 query();
             });

@@ -190,8 +190,8 @@ public class SystemDataLoaderTest {
     }
 
     private void assertEmailTemplate(boolean isReload) {
-        // 19 pre-existing templates plus SYSTEM Password Reset Request and SYSTEM Password Changed.
-        assertEquals(21, emailTemplateRepo.count(),
+        // 19 pre-existing templates plus SYSTEM Password Reset Request, SYSTEM Password Changed and SYSTEM Batch Deposit Summary.
+        assertEquals(22, emailTemplateRepo.count(),
             isReload
                 ? "Incorrect number of emailTemplate found after reload"
                 : "Incorrect number of emailTemplate found");

@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -65,7 +66,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.tdl.vireo.ApplicationConstants;
 import org.tdl.vireo.exception.BatchExportException;
-import org.tdl.vireo.exception.DepositException;
 import org.tdl.vireo.exception.OrganizationDoesNotAcceptSubmissionsException;
 import org.tdl.vireo.model.Action;
 import org.tdl.vireo.model.ActionLog;
@@ -82,6 +82,9 @@ import org.tdl.vireo.model.SubmissionListColumn;
 import org.tdl.vireo.model.SubmissionStatus;
 import org.tdl.vireo.model.User;
 import org.tdl.vireo.model.VocabularyWord;
+import org.tdl.vireo.model.batch.BatchDepositResult;
+import org.tdl.vireo.model.batch.DepositOutcome;
+import org.tdl.vireo.model.batch.SummaryEmailResult;
 import org.tdl.vireo.model.depositor.Depositor;
 import org.tdl.vireo.model.export.ExportPackage;
 import org.tdl.vireo.model.packager.AbstractPackager;
@@ -101,6 +104,8 @@ import org.tdl.vireo.model.repo.UserRepo;
 import org.tdl.vireo.model.response.Views;
 import org.tdl.vireo.model.validation.FieldValueValidator;
 import org.tdl.vireo.service.AssetService;
+import org.tdl.vireo.service.BatchDepositService;
+import org.tdl.vireo.service.BatchDepositSummaryEmailService;
 import org.tdl.vireo.service.DepositorService;
 import org.tdl.vireo.service.SubmissionEmailService;
 import org.tdl.vireo.utility.OrcidUtility;
@@ -171,6 +176,9 @@ public class SubmissionController {
 
     @Autowired
     private DepositorService depositorService;
+
+    @Autowired
+    private BatchDepositService batchDepositService;
 
     @Autowired
     private PackagerUtility packagerUtility;
@@ -880,34 +888,91 @@ public class SubmissionController {
     @RequestMapping("/batch-publish/{depositLocationId}")
     @PreAuthorize("hasRole('REVIEWER')")
     public ApiResponse batchPublish(@WeaverUser User user, @PathVariable Long depositLocationId) {
-        ApiResponse response = new ApiResponse(SUCCESS);
-        SubmissionStatus submissionStatus = submissionStatusRepo.findByName("Published");
-        if (submissionStatus != null) {
-            DepositLocation depositLocation = depositLocationRepo.findById(depositLocationId).get();
-            if (depositLocation != null) {
-                Depositor depositor = depositorService.getDepositor(depositLocation.getDepositorName());
-                if (depositor != null) {
-                    for (Submission submission : submissionRepo.batchDynamicSubmissionQuery(user.getActiveFilter(), user.getSubmissionViewColumns())) {
-                        try {
-                            ExportPackage exportPackage = packagerUtility.packageExport(depositLocation.getPackager(), submission);
-                            String depositURL = depositor.deposit(depositLocation, exportPackage);
-                            submission.setDepositURL(depositURL);
-                            submission = submissionRepo.updateStatus(submission, submissionStatus, user);
-                            submissionEmailService.sendWorkflowEmails(user, submission.getId());
-                        } catch (Exception e) {
-                            throw new DepositException("Failed package export on submission " + submission.getId());
-                        }
-                    }
-                } else {
-                    response = new ApiResponse(ERROR, "Could not find a depositor name " + depositLocation.getDepositorName());
-                }
-            } else {
-                response = new ApiResponse(ERROR, "Could not find a deposite location id " + depositLocationId);
-            }
-        } else {
-            response = new ApiResponse(ERROR, "Could not find a submission status name Published");
+        BatchDepositResult result = batchDepositService.publish(user, depositLocationId);
+
+        if (result.isPreconditionFailed()) {
+            return new ApiResponse(ERROR, result.getPreconditionError());
         }
-        return response;
+
+        int deposited = result.deposited();
+        int failed = result.failed();
+        int notRecorded = result.notRecorded();
+
+        Map<String, Object> counts = new HashMap<String, Object>();
+        counts.put("deposited", deposited);
+        counts.put("failed", failed);
+        counts.put("notRecorded", notRecorded);
+
+        if (failed == 0 && notRecorded == 0) {
+            return new ApiResponse(SUCCESS, counts);
+        }
+
+        String notRecordedText = notRecorded > 0 ? ", " + notRecorded + " deposited but not recorded in Vireo (do not retry these)" : "";
+        String finished = "Batch publish finished: " + deposited + " deposited, " + failed + " failed" + notRecordedText + ".";
+
+        SummaryEmailResult summaryEmail = result.getSummaryEmail();
+        if (summaryEmail == null || summaryEmail == SummaryEmailResult.SENT) {
+            return new ApiResponse(ERROR, finished + " See the summary email for details.", counts);
+        }
+
+        // Without the email, this response is the reviewer's only report: name the submissions.
+        return new ApiResponse(ERROR, finished + " No summary email was sent because " + summaryEmailNotSentReason(summaryEmail) + "."
+            + batchPublishIds(result.getOutcomes()) + " Ask an administrator to check the server log for details.", counts);
+    }
+
+    static final int BATCH_PUBLISH_MAX_IDS = 10;
+
+    private static String summaryEmailNotSentReason(SummaryEmailResult summaryEmail) {
+        switch (summaryEmail) {
+        case NO_ADDRESS:
+            return "your account has no email address";
+        case NO_TEMPLATE:
+            return "the email template '" + BatchDepositSummaryEmailService.TEMPLATE_NAME + "' is missing";
+        case SEND_FAILED:
+        default:
+            return "sending the email failed";
+        }
+    }
+
+    /**
+     * Lists the ids of Not recorded submissions, then Failed ones, at most
+     * {@link #BATCH_PUBLISH_MAX_IDS} in total, so the "do not retry" ids are listed first.
+     */
+    static String batchPublishIds(List<DepositOutcome> outcomes) {
+        List<Long> notRecordedIds = new ArrayList<Long>();
+        List<Long> failedIds = new ArrayList<Long>();
+        for (DepositOutcome outcome : outcomes) {
+            if (outcome.isNotRecorded()) {
+                notRecordedIds.add(outcome.getSubmissionId());
+            } else if (outcome.isFailed()) {
+                failedIds.add(outcome.getSubmissionId());
+            }
+        }
+        StringBuilder text = new StringBuilder();
+        int budget = BATCH_PUBLISH_MAX_IDS;
+        budget = appendIds(text, "Not recorded", notRecordedIds, budget);
+        appendIds(text, "Failed", failedIds, budget);
+        return text.toString();
+    }
+
+    private static int appendIds(StringBuilder text, String label, List<Long> ids, int budget) {
+        if (ids.isEmpty()) {
+            return budget;
+        }
+        int listed = Math.min(ids.size(), budget);
+        text.append(" ").append(label).append(": ");
+        if (listed == 0) {
+            text.append(ids.size()).append(" not listed.");
+            return 0;
+        }
+        for (int i = 0; i < listed; i++) {
+            text.append(i == 0 ? "" : ", ").append("#").append(ids.get(i));
+        }
+        if (ids.size() > listed) {
+            text.append(", and ").append(ids.size() - listed).append(" more");
+        }
+        text.append(".");
+        return budget - listed;
     }
 
     @RequestMapping(value = "/{submissionId}/submit-date", method = RequestMethod.POST)

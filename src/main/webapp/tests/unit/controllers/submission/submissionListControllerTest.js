@@ -67,6 +67,7 @@ describe("controller: SubmissionListController", function () {
     beforeEach(function() {
         module("core");
         module("vireo");
+        module("mock.alertService");
         module("mock.controlledVocabulary");
         module("mock.controlledVocabularyRepo");
         module("mock.customActionDefinition");
@@ -704,6 +705,88 @@ describe("controller: SubmissionListController", function () {
             scope.$digest();
 
             expect(scope.advancedfeaturesBox.processing).toBe(false);
+        });
+        describe("batchPublish alerts", function () {
+            // The controller channel of RestApi's 'submission/batch-publish/<id>' alerts.
+            var AlertService, channel = "submission/batch-publish";
+
+            beforeEach(function () {
+                inject(function (_AlertService_) {
+                    AlertService = _AlertService_;
+                });
+                spyOn(AlertService, "add");
+                spyOn(AlertService, "removeAll");
+                scope.advancedfeaturesBox.depositLocation = { id: 1 };
+            });
+
+            it("should remove existing alerts before processing starts", function () {
+                var processingAtRemove;
+                AlertService.removeAll.and.callFake(function () {
+                    processingAtRemove = scope.advancedfeaturesBox.processing;
+                });
+                spyOn(SubmissionRepo, "batchPublish").and.returnValue(q.defer().promise);
+                scope.advancedfeaturesBox.processing = false;
+
+                scope.advancedfeaturesBox.batchPublish();
+
+                expect(AlertService.removeAll).toHaveBeenCalledWith(channel);
+                expect(processingAtRemove).toBe(false);
+                expect(scope.advancedfeaturesBox.processing).toBe(true);
+            });
+            var expectOutcomeUnknownAlert = function () {
+                expect(AlertService.add).toHaveBeenCalledTimes(1);
+                var added = AlertService.add.calls.mostRecent().args;
+                expect(added[0].status).toBe("ERROR");
+                expect(added[0].type).toBe("ERROR");
+                expect(added[0].message).toContain("unknown");
+                expect(added[0].message).toContain("before retrying");
+                expect(added[1]).toBe(channel);
+            };
+
+            var runBatchPublish = function (promise) {
+                spyOn(SubmissionRepo, "batchPublish").and.returnValue(promise);
+                var tableParams = scope.tableParams;
+
+                scope.advancedfeaturesBox.batchPublish();
+                scope.$digest();
+
+                expect(scope.advancedfeaturesBox.processing).toBe(false);
+                expect(scope.tableParams).not.toBe(tableParams);
+            };
+
+            it("should add the server's ERROR message on RestApi's own channel, so it also shows after a token refresh", function () {
+                runBatchPublish(SubmissionRepo.batchPublishError("Batch publish finished: 1 deposited, 2 failed."));
+
+                expect(AlertService.add).toHaveBeenCalledTimes(1);
+                var added = AlertService.add.calls.mostRecent().args;
+                expect(added[0]).toEqual({ status: "ERROR", type: "ERROR", message: "Batch publish finished: 1 deposited, 2 failed." });
+                expect(added[1]).toBe("submission/batch-publish/1");
+            });
+            it("should add no alert on a SUCCESS response", function () {
+                runBatchPublish(SubmissionRepo.batchPublish({ id: 1 }));
+
+                expect(AlertService.add).not.toHaveBeenCalled();
+            });
+            it("should add the outcome unknown alert on an HTTP error response without a message", function () {
+                runBatchPublish(SubmissionRepo.batchPublishTransportError());
+
+                expectOutcomeUnknownAlert();
+            });
+            it("should add the outcome unknown alert when there is no response", function () {
+                runBatchPublish(q.resolve(undefined));
+
+                expectOutcomeUnknownAlert();
+            });
+            it("should add the outcome unknown alert when the response has no meta", function () {
+                runBatchPublish(q.resolve({}));
+
+                expectOutcomeUnknownAlert();
+            });
+            it("should add the outcome unknown alert and stop processing when the request rejects, as after a failed retry following a token refresh", function () {
+                runBatchPublish(q.reject({ status: 504, statusText: "Gateway Timeout" }));
+
+                expectOutcomeUnknownAlert();
+            });
         });
         it("batchUpdateStatus should update the batch", function () {
             scope.advancedfeaturesBox.processing = null;

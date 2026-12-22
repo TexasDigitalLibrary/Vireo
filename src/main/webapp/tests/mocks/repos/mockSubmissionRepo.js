@@ -29,9 +29,26 @@ angular.module("mock.submissionRepo", []).service("SubmissionRepo", function($q)
         return payloadPromise($q.defer(), payload);
     };
 
+    // batchPublish uses RestApi, which resolves with the server's ApiResponse itself.
     repo.batchPublish = function (depositLocation) {
-        var payload = {};
-        return payloadPromise($q.defer(), payload);
+        return $q.resolve({ meta: { status: "SUCCESS" }, payload: {} });
+    };
+
+    // The server's ERROR response when some deposits fail.
+    repo.batchPublishError = function (message) {
+        return $q.resolve({
+            meta: {
+                status: "ERROR",
+                type: "ERROR",
+                message: message || "Batch publish failed"
+            },
+            payload: {}
+        });
+    };
+
+    // RestApi.handleError's result for an HTTP error (for example a gateway timeout): no message.
+    repo.batchPublishTransportError = function () {
+        return $q.resolve({ meta: { status: "ERROR" }, payload: {} });
     };
 
     repo.batchUpdateStatus = function (submissionStatus) {
