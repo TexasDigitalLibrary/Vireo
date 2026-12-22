@@ -79,13 +79,21 @@ public class BatchDepositSummaryTemplateTest {
     public void testResourceUsesEveryParameterWithNotRecordedFirst() throws Exception {
         String uncommented = uncommentedResource();
 
-        assertTrue(uncommented.contains("Subject: Batch Publish Summary: {DEPOSITED_COUNT} deposited, {FAILED_COUNT} failed, {NOT_RECORDED_COUNT} not recorded"), uncommented);
+        assertTrue(uncommented.contains("Subject: Batch Publish: {DEPOSITED_COUNT} deposited, {FAILED_COUNT} failed, {NOT_RECORDED_COUNT} not recorded"), uncommented);
         for (String parameter : PARAMETERS) {
             assertTrue(uncommented.contains("{" + parameter + "}"), "Subject or body must use {" + parameter + "}");
         }
         int notRecorded = uncommented.indexOf("{NOT_RECORDED_LIST}");
         assertTrue(notRecorded < uncommented.indexOf("{FAILED_LIST}") && notRecorded < uncommented.indexOf("{DEPOSITED_LIST}"),
             "Not recorded section must come before the failed and deposited lists");
+    }
+
+    @Test
+    public void testSubjectFitsTheEmailTemplateSubjectLimit() throws Exception {
+        // EmailTemplateValidator rejects a subject longer than 100 characters, with the placeholders as written.
+        String subject = uncommentedResource().lines().filter(l -> l.startsWith("Subject:")).findFirst().get().substring("Subject:".length()).trim();
+
+        assertTrue(subject.length() <= 100, subject.length() + " characters: " + subject);
     }
 
     @Test

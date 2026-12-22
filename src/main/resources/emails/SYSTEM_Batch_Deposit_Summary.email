@@ -14,7 +14,7 @@
 # If a template has no {NOT_RECORDED_LIST}, deposited but not recorded submissions are
 # listed in {FAILED_LIST} and counted in {FAILED_COUNT} instead.
 #
-Subject: Batch Publish Summary: {DEPOSITED_COUNT} deposited, {FAILED_COUNT} failed, {NOT_RECORDED_COUNT} not recorded
+Subject: Batch Publish: {DEPOSITED_COUNT} deposited, {FAILED_COUNT} failed, {NOT_RECORDED_COUNT} not recorded
 
 Batch publish to {DEPOSIT_LOCATION} finished at {FINISHED_AT}.
 
