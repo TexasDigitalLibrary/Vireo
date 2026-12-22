@@ -272,6 +272,7 @@ public class BatchDepositSummaryEmailServiceTest {
         assertEquals(1, warns.size());
         assertTrue(warns.get(0).getFormattedMessage().contains("{NOT_RECORDED_LIST}"), warns.get(0).getFormattedMessage());
         assertTrue(warns.get(0).getFormattedMessage().contains(TEMPLATE_NAME), warns.get(0).getFormattedMessage());
+        assertTrue(warns.get(0).getFormattedMessage().contains("counted in {FAILED_COUNT}"), warns.get(0).getFormattedMessage());
     }
 
     @Test

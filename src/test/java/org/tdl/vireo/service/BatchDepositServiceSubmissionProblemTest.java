@@ -25,9 +25,11 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.hibernate.LazyInitializationException;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.tdl.vireo.model.DepositLocation;
 import org.tdl.vireo.model.FieldValue;
@@ -47,6 +49,10 @@ import org.tdl.vireo.model.repo.DepositLocationRepo;
 import org.tdl.vireo.model.repo.SubmissionRepo;
 import org.tdl.vireo.model.repo.SubmissionStatusRepo;
 import org.tdl.vireo.utility.PackagerUtility;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 
 /**
  * Problems confined to one submission. An unreadable title is reported as absent and the batch
@@ -72,6 +78,10 @@ public class BatchDepositServiceSubmissionProblemTest {
     private BatchDepositService service;
 
     private List<Submission> submissions;
+
+    private Logger serviceLogger;
+
+    private ListAppender<ILoggingEvent> appender;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -112,6 +122,17 @@ public class BatchDepositServiceSubmissionProblemTest {
         ReflectionTestUtils.setField(service, "packagerUtility", packagerUtility);
         ReflectionTestUtils.setField(service, "submissionEmailService", submissionEmailService);
         ReflectionTestUtils.setField(service, "batchDepositSummaryEmailService", summaryEmailService);
+
+        serviceLogger = (Logger) LoggerFactory.getLogger(BatchDepositService.class);
+        appender = new ListAppender<>();
+        appender.start();
+        serviceLogger.addAppender(appender);
+    }
+
+    @AfterEach
+    public void detachAppender() {
+        serviceLogger.detachAppender(appender);
+        appender.stop();
     }
 
     private static Submission submission(long id, String title) {
@@ -227,6 +248,7 @@ public class BatchDepositServiceSubmissionProblemTest {
 
         assertTrue(outcomes.get(1).isNotRecorded());
         assertEquals("http://repo.example.org/handle/x", outcomes.get(1).getDepositURL());
+        assertTrue(appender.list.stream().anyMatch(e -> e.getFormattedMessage().contains("deposit URL: http://repo.example.org/handle/x")), "the stop log names the deposit URL");
         verify(submissionEmailService, never()).sendWorkflowEmails(user, 2L);
         assertNotAttempted(outcomes.get(2), 3L, 2L);
     }

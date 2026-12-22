@@ -133,7 +133,7 @@ public class SubmissionControllerTest extends AbstractControllerTest {
 
     @Test
     public void testBatchPublishEmptyBatchIsSuccessWithZeroCounts() {
-        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(new ArrayList<DepositOutcome>()));
+        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(new ArrayList<DepositOutcome>(), SummaryEmailResult.SENT));
 
         ApiResponse result = submissionController.batchPublish(TEST_USER_1, 7L);
 
@@ -148,7 +148,7 @@ public class SubmissionControllerTest extends AbstractControllerTest {
         List<DepositOutcome> outcomes = new ArrayList<>();
         outcomes.add(DepositOutcome.deposited(1L, "One"));
         outcomes.add(DepositOutcome.notRecorded(2L, "Two", "http://repo.example.org/2", "log failed", new RuntimeException("log failed")));
-        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(outcomes));
+        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(outcomes, SummaryEmailResult.SENT));
 
         ApiResponse result = submissionController.batchPublish(TEST_USER_1, 7L);
 
@@ -165,7 +165,7 @@ public class SubmissionControllerTest extends AbstractControllerTest {
     public void testBatchPublishMessageOmitsNotRecordedWhenZero() {
         List<DepositOutcome> outcomes = new ArrayList<>();
         outcomes.add(DepositOutcome.failed(1L, "One", "boom", new RuntimeException("boom")));
-        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(outcomes));
+        when(batchDepositService.publish(TEST_USER_1, 7L)).thenReturn(new BatchDepositResult(outcomes, SummaryEmailResult.SENT));
 
         ApiResponse result = submissionController.batchPublish(TEST_USER_1, 7L);
 

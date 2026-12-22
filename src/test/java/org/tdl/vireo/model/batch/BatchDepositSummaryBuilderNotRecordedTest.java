@@ -76,6 +76,25 @@ public class BatchDepositSummaryBuilderNotRecordedTest {
     }
 
     @Test
+    public void legacyTemplateListsNotRecordedFirstSoTheLimitCutsFailuresNotThem() {
+        List<DepositOutcome> many = new ArrayList<>();
+        for (int i = 0; i < BatchDepositSummaryBuilder.MAX_ENTRIES + 1; i++) {
+            many.add(DepositOutcome.failed(i, "F" + i, "r", null));
+        }
+        many.add(DepositOutcome.notRecorded(9001, "NR1", "http://repo/1", "r", null));
+        many.add(DepositOutcome.notRecorded(9002, "NR2", "http://repo/2", "r", null));
+
+        SummaryContent content = new BatchDepositSummaryBuilder().build("Repo", many, FINISHED_AT, true);
+        List<String> lines = content.getFailedLines();
+
+        assertEquals(BatchDepositSummaryBuilder.MAX_ENTRIES, lines.size());
+        assertTrue(lines.get(0).startsWith("- #9001 NR1"), lines.get(0));
+        assertTrue(lines.get(1).startsWith("- #9002 NR2"), lines.get(1));
+        assertEquals("- #0 F0: r", lines.get(2));
+        assertTrue(content.getParameters().get("FAILED_LIST").endsWith("... and 3 more not listed"));
+    }
+
+    @Test
     public void legacyTemplateWithoutNotRecordedMatchesCurrentOutput() {
         List<DepositOutcome> plain = Arrays.asList(
             DepositOutcome.deposited(1, "One"),

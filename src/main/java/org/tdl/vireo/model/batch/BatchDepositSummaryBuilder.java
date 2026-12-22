@@ -52,6 +52,7 @@ public final class BatchDepositSummaryBuilder {
 
         List<String> depositedLines = new ArrayList<>();
         List<String> failedLines = new ArrayList<>();
+        List<String> legacyNotRecordedLines = new ArrayList<>();
         List<String> notRecordedLines = new ArrayList<>();
         int deposited = 0;
         int failed = 0;
@@ -67,7 +68,7 @@ public final class BatchDepositSummaryBuilder {
                 notRecorded++;
                 addCapped(notRecordedLines, "- #" + outcome.getSubmissionId() + " " + title(outcome) + " (" + depositURL(outcome) + "): " + singleLine(outcome.getFailureReason()));
                 if (legacyTemplate) {
-                    addCapped(failedLines, "- #" + outcome.getSubmissionId() + " " + title(outcome) + " (" + depositURL(outcome) + "): " + NOT_RECORDED_MARKER + ": " + singleLine(outcome.getFailureReason()));
+                    addCapped(legacyNotRecordedLines, "- #" + outcome.getSubmissionId() + " " + title(outcome) + " (" + depositURL(outcome) + "): " + NOT_RECORDED_MARKER + ": " + singleLine(outcome.getFailureReason()));
                 }
                 break;
             case FAILED:
@@ -78,6 +79,12 @@ public final class BatchDepositSummaryBuilder {
             }
         }
 
+        if (legacyTemplate) {
+            // Not recorded entries go first, so the "do not retry" ones are the last to be cut by the limit.
+            List<String> merged = new ArrayList<>(legacyNotRecordedLines);
+            merged.addAll(failedLines);
+            failedLines = merged.size() > MAX_ENTRIES ? new ArrayList<>(merged.subList(0, MAX_ENTRIES)) : merged;
+        }
         int failedShown = legacyTemplate ? failed + notRecorded : failed;
 
         Map<String, String> parameters = new LinkedHashMap<>();

@@ -107,8 +107,8 @@ public class BatchDepositService {
                     outcomes.add(DepositOutcome.failed(notAttempted, null, reason, null));
                 }
                 stop = new BatchStop(stoppedOn, rest.size());
-                LOG.error("Batch publish stopped after an internal error on submission {} (outcome: {}). {} submissions were not attempted.",
-                    stoppedOn, attempt.outcome.getStatus(), rest.size(), stopError);
+                LOG.error("Batch publish stopped after an internal error on submission {} (outcome: {}, deposit URL: {}). {} submissions were not attempted.",
+                    stoppedOn, attempt.outcome.getStatus(), attempt.outcome.getDepositURL(), rest.size(), stopError);
                 break;
             }
         }

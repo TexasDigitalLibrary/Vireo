@@ -16,13 +16,6 @@ public final class BatchDepositResult {
 
     private final SummaryEmailResult summaryEmail;
 
-    /**
-     * A run whose summary email was sent.
-     */
-    public BatchDepositResult(List<DepositOutcome> outcomes) {
-        this(outcomes, SummaryEmailResult.SENT);
-    }
-
     public BatchDepositResult(List<DepositOutcome> outcomes, SummaryEmailResult summaryEmail) {
         this(outcomes, null, summaryEmail);
     }

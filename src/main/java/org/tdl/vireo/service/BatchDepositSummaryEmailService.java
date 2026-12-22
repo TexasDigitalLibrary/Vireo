@@ -88,7 +88,7 @@ public class BatchDepositSummaryEmailService {
             // custom copy, or an administrator's edit) still has to show those submissions.
             boolean legacyTemplate = template.getMessage() == null || !template.getMessage().contains(NOT_RECORDED_LIST_PLACEHOLDER);
             if (legacyTemplate) {
-                LOG.warn("Batch deposit summary email template '{}' has no {} placeholder. Deposited but not recorded submissions are listed under failed deposits. Update the template.", TEMPLATE_NAME, NOT_RECORDED_LIST_PLACEHOLDER);
+                LOG.warn("Batch deposit summary email template '{}' has no {} placeholder. Deposited but not recorded submissions are listed under failed deposits and counted in {FAILED_COUNT}. Update the template.", TEMPLATE_NAME, NOT_RECORDED_LIST_PLACEHOLDER);
             }
 
             Map<String, String> values = new BatchDepositSummaryBuilder()

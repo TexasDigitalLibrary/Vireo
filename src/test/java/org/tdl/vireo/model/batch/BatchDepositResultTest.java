@@ -30,7 +30,7 @@ public class BatchDepositResultTest {
             DepositOutcome.deposited(1, "One"),
             DepositOutcome.failed(2, "Two", "r", null),
             DepositOutcome.notRecorded(3, "Three", "http://repo/3", "r", null),
-            DepositOutcome.notRecorded(4, null, null, "r", null)));
+            DepositOutcome.notRecorded(4, null, null, "r", null)), SummaryEmailResult.SENT);
 
         assertEquals(1, result.deposited());
         assertEquals(1, result.failed());
