@@ -8,7 +8,11 @@ public final class DepositOutcome {
     public enum Status {
         /** Deposited to the repository and recorded as Published in Vireo. */
         DEPOSITED,
-        /** Not deposited to the repository. Safe to retry. */
+        /**
+         * No deposit was confirmed. Usually safe to retry, but a depositor can fail after the
+         * repository accepted the item (for example an unreadable SWORD receipt), so check the
+         * repository first if in doubt.
+         */
         FAILED,
         /**
          * Deposited to the repository, but Vireo could not record the deposit.
